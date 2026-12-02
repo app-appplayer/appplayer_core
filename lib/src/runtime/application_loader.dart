@@ -61,7 +61,7 @@ class ApplicationLoader {
 
     final appUri = pickAppUri(resolved);
     if (appUri == null) {
-      throw ResourceNotFoundException('No UI resources found');
+      throw ResourceNotFoundException('ui://app is not served');
     }
 
     _logger.info('Loading application', {'uri': appUri});
@@ -210,22 +210,20 @@ class ApplicationLoader {
     };
   }
 
-  /// FR-APP-002 selection priority. Public so the server-open path can
-  /// resolve the route target when promoting a bare page to a single-route
-  /// application (see [wrapAsApplication]).
+  /// FR-APP-ONLINE-001~003 — the entry resource is `ui://app` (mcp_ui_dsl
+  /// §6.2, §6.3), or null when the server does not list it. No other
+  /// resource is taken for the entry by its uri or name: a server lists data
+  /// resources next to its pages, and reading one of those as the
+  /// application yields a page with no content.
+  ///
+  /// Public so the server-open path can resolve the route target when
+  /// promoting a bare page to a single-route application (see
+  /// [wrapAsApplication]).
   String? pickAppUri(List<Resource> resources) {
-    if (resources.isEmpty) return null;
-
     for (final r in resources) {
       if (r.uri == 'ui://app') return r.uri;
-      if (r.uri.endsWith('/app')) return r.uri;
-      final name = r.name.toLowerCase();
-      if (name.contains('app') || name.contains('main')) return r.uri;
     }
-    for (final r in resources) {
-      if (r.uri.startsWith('ui://')) return r.uri;
-    }
-    return resources.first.uri;
+    return null;
   }
 
   LoadException _wrapLoad(String message, Object cause, StackTrace st) {

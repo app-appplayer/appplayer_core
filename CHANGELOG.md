@@ -1,3 +1,14 @@
+## [0.6.0] - 2026-12-02
+
+### Breaking
+- A server app opens from `ui://app` only (mcp_ui_dsl §6.2, §6.3). The entry is no longer guessed from another resource — a uri ending in `/app`, a resource whose `name` contains `app` or `main`, the first `ui://` resource or the first resource of any kind. A server that does not list `ui://app` now fails to open with `ResourceNotFoundException('ui://app is not served')` instead of opening some other resource.
+
+### Fixed
+- A server that lists a data resource whose `name` contains `main` or `app` (for example `Water main B1`) ahead of `ui://app` opens its app. That data resource was read as the application and the first page failed with "Page must have content defined".
+
+### Changed
+- `mcp_client` `^3.0.2`, `flutter_mcp_ui_core` `^0.6.13`, `brain_kernel` `^0.4.1`; dev `mcp_server` `^3.1.1`.
+
 ## [0.5.0] - 2026-11-10
 
 ### Breaking

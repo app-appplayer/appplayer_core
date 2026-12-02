@@ -84,42 +84,34 @@ void main() {
       expect(def['k'], 1);
     });
 
-    test('TC-APPLOAD-002: /app suffix', () async {
-      when(() => client.listResources())
-          .thenAnswer((_) async => [_res('custom://x/app', name: 'foo')]);
-      when(() => client.readResource('custom://x/app'))
-          .thenAnswer((_) async => _readResult('{}'));
-      await loader.load(client);
-      verify(() => client.readResource('custom://x/app')).called(1);
-    });
-
-    test('TC-APPLOAD-003/004: name contains app / main', () async {
-      when(() => client.listResources())
-          .thenAnswer((_) async => [_res('ui://home', name: 'mainApp')]);
-      when(() => client.readResource('ui://home'))
-          .thenAnswer((_) async => _readResult('{}'));
-      await loader.load(client);
-      verify(() => client.readResource('ui://home')).called(1);
-    });
-
-    test('TC-APPLOAD-005: ui:// prefix fallback', () async {
+    test(
+        'TC-APPLOAD-002: a data resource named with app or main, listed '
+        'first, is not taken for the entry', () async {
       when(() => client.listResources()).thenAnswer((_) async => [
-            _res('file://x', name: 'noise'),
-            _res('ui://first', name: 'first'),
+            _res('pressure://b1', name: 'Water main B1'),
+            _res('water://app', name: 'Mapping app'),
+            _res('ui://app', name: 'Burst Pipe'),
           ]);
-      when(() => client.readResource('ui://first'))
-          .thenAnswer((_) async => _readResult('{}'));
-      await loader.load(client);
-      verify(() => client.readResource('ui://first')).called(1);
+      when(() => client.readResource('ui://app'))
+          .thenAnswer((_) async => _readResult('{"k":1}'));
+      final def = await loader.load(client);
+      expect(def['k'], 1);
+      verify(() => client.readResource('ui://app')).called(1);
+      verifyNever(() => client.readResource('pressure://b1'));
+      verifyNever(() => client.readResource('water://app'));
     });
 
-    test('TC-APPLOAD-006: first resource fallback', () async {
-      when(() => client.listResources()).thenAnswer(
-          (_) async => [_res('file://x', name: 'noise')]);
-      when(() => client.readResource('file://x'))
-          .thenAnswer((_) async => _readResult('{}'));
-      await loader.load(client);
-      verify(() => client.readResource('file://x')).called(1);
+    test('TC-APPLOAD-003: no ui://app means no entry, nothing else is read',
+        () async {
+      when(() => client.listResources()).thenAnswer((_) async => [
+            _res('ui://desk', name: 'Desk screen'),
+            _res('custom://x/app', name: 'Main App'),
+          ]);
+      await expectLater(
+        loader.load(client),
+        throwsA(isA<ResourceNotFoundException>()),
+      );
+      verifyNever(() => client.readResource(any()));
     });
 
     test('TC-APPLOAD-007: empty list throws', () async {
