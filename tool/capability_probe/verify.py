@@ -79,19 +79,19 @@ class Debug:
 
 
 def png_rows(data: bytes):
-    """Decodes a PNG into rows of RGBA tuples. Enough of the format for a
-    screenshot: 8-bit, colour type 6, no interlace — what the debug host
-    produces."""
+    """Decodes a PNG into rows of 8-bit RGBA bytes. Enough of the format for a
+    screenshot: colour type 6 at 8 or 16 bits per sample, no interlace — what
+    the debug host produces. A 16-bit sample keeps its high byte."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a png")
-    pos, width, height, idat = 8, 0, 0, bytearray()
+    pos, width, height, depth, idat = 8, 0, 0, 8, bytearray()
     while pos < len(data):
         length = struct.unpack(">I", data[pos:pos + 4])[0]
         kind = data[pos + 4:pos + 8]
         body = data[pos + 8:pos + 8 + length]
         if kind == b"IHDR":
             width, height, depth, colour = struct.unpack(">IIBB", body[:10])
-            if depth != 8 or colour != 6:
+            if depth not in (8, 16) or colour != 6:
                 raise ValueError(f"unsupported png: depth {depth} colour {colour}")
         elif kind == b"IDAT":
             idat += body
@@ -99,7 +99,8 @@ def png_rows(data: bytes):
             break
         pos += 12 + length
     raw = zlib.decompress(bytes(idat))
-    stride = width * 4
+    bpp = 4 * depth // 8
+    stride = width * bpp
     rows, previous = [], bytearray(stride)
     at = 0
     for _ in range(height):
@@ -107,9 +108,9 @@ def png_rows(data: bytes):
         line = bytearray(raw[at + 1:at + 1 + stride])
         at += 1 + stride
         for i in range(stride):
-            a = line[i - 4] if i >= 4 else 0
+            a = line[i - bpp] if i >= bpp else 0
             b = previous[i]
-            c = previous[i - 4] if i >= 4 else 0
+            c = previous[i - bpp] if i >= bpp else 0
             if filter_type == 1:
                 line[i] = (line[i] + a) & 0xFF
             elif filter_type == 2:
@@ -121,7 +122,7 @@ def png_rows(data: bytes):
                 pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
                 pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
                 line[i] = (line[i] + pr) & 0xFF
-        rows.append(bytes(line))
+        rows.append(bytes(line) if depth == 8 else bytes(line[0::2]))
         previous = line
     return width, height, rows
 

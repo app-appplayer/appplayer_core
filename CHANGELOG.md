@@ -1,3 +1,19 @@
+## [0.7.0] - 2026-12-02
+
+### Breaking
+- Re-exports `flutter_mcp_ui_core` `^0.7.1` and `flutter_mcp_ui_runtime`
+  `^0.9.1`. The DSL version is read per mcp_ui_dsl §1.7.1 (1.0–1.4 supported;
+  a missing or unrecognised `version` is read as 1.0). The runtime draws the
+  `slider`, `datePicker` and `timePicker` labels and the graph `area` and
+  `scatter` series differently; a chart with no settings is unchanged.
+
+### Changed
+- `mcp_bundle` `^0.4.16`: a whole number in an expression stays a whole number
+  (`ticket.number + 1` is `43`, not `43.0`), also in `join`, `json` and
+  `format`.
+- `brain_kernel` `^0.4.2`.
+- The capability probe reads 16-bit screenshots as well as 8-bit ones.
+
 ## [0.6.0] - 2026-12-02
 
 ### Breaking

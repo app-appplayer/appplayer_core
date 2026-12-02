@@ -12,6 +12,9 @@ analyzer:
     library_private_types_in_public_api: ignore
   exclude:
     - test/**.mocks.dart
+    - build/**
+    - android/**
+    - ios/**
 
 linter:
   rules:
