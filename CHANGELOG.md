@@ -1,3 +1,15 @@
+## [0.7.1] - 2026-12-02
+
+### Changed
+- Re-exports `flutter_mcp_ui_core` `^0.7.2` and `flutter_mcp_ui_runtime`
+  `^0.9.2`: an input widget reads its value one way (§2.6.0 — the binding's
+  value when the path holds one, otherwise the written `value`);
+  `numberField.thousandSeparator: true` groups with `,`; `numberStepper`
+  shows the bound value; a `listItem` title or subtitle whose binding does
+  not resolve is empty instead of showing the expression; `lottieAnimation`
+  and `map` keep their declared size when the host gives them no surface.
+- `brain_kernel` `^0.4.3`.
+
 ## [0.7.0] - 2026-12-02
 
 ### Breaking
