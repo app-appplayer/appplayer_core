@@ -1,3 +1,15 @@
+## [0.7.2] - 2026-12-10
+
+### Added
+- A stdio server whose command is a bare name (`dart`, `node`, `python3`)
+  that the app's own PATH cannot find is now looked up in the person's login
+  shell PATH on macOS and Linux, launched by its full path, and given that
+  PATH. An app opened from the Dock, Finder or a desktop launcher receives
+  only the system's default PATH, so a command that works in a terminal used
+  to fail there. Full paths, names the app's PATH already finds, Windows,
+  mobile and web behave as before; a login shell that fails or takes longer
+  than 3 seconds leaves the command as given.
+
 ## [0.7.1] - 2026-12-02
 
 ### Changed

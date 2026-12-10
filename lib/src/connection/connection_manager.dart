@@ -7,6 +7,7 @@ import 'package:mcp_client/mcp_client.dart' hide ConnectionState, Logger;
 import '../logging/logger.dart';
 import '../model/server_config.dart';
 import 'awaits_reachability.dart';
+import 'command_resolver.dart';
 import 'connection_info.dart';
 import 'connection_result.dart';
 import 'connection_state.dart';
@@ -105,12 +106,14 @@ class ConnectionManager extends ChangeNotifier {
   ConnectionManager({
     Logger? logger,
     TransportFactory? transportFactory,
+    CommandResolver? commandResolver,
     ClientConnector? connector,
     AuthorizedConnector? authorizedConnector,
     Duration? waitCheckInterval,
     Duration? waitMaxDuration,
   })  : _logger = logger ?? NoopLogger(),
         _transportFactory = transportFactory ?? const TransportFactory(),
+        _commandResolver = commandResolver ?? createDefaultCommandResolver(),
         _connector = connector ?? _defaultConnector,
         _authorizedConnector =
             authorizedConnector ?? _defaultAuthorizedConnector,
@@ -120,6 +123,9 @@ class ConnectionManager extends ChangeNotifier {
 
   final Logger _logger;
   final TransportFactory _transportFactory;
+
+  /// Where a bare stdio command is looked up (FR-CONN-013).
+  final CommandResolver _commandResolver;
   final ClientConnector _connector;
   final AuthorizedConnector _authorizedConnector;
 
@@ -202,10 +208,13 @@ class ConnectionManager extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final transport = _transportFactory.create(
-        server,
-        acceptLanguage: requestLanguage?.call() ??
-            acceptLanguageOf(PlatformDispatcher.instance.locales),
+      final transport = await applyCommandResolver(
+        _transportFactory.create(
+          server,
+          acceptLanguage: requestLanguage?.call() ??
+              acceptLanguageOf(PlatformDispatcher.instance.locales),
+        ),
+        _commandResolver,
       );
       final auth = servingAuthorization;
       final extra = servingHeaders;
