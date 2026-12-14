@@ -1,3 +1,17 @@
+## [0.7.6] - 2026-12-15
+
+Requires `flutter_mcp_ui_runtime` 0.9.5 and `flutter_mcp_ui_core` 0.7.4.
+
+### Fixed
+- A bundle that sets its own theme mode keeps it: `light` or `dark`, declared
+  or bound to its state, wins over the AppPlayer setting, and `system` (the
+  default) follows the AppPlayer setting. The host still passes its
+  brightness the same way; the runtime now applies it only to `system`.
+- A device tile on a dashboard keeps updating when the tile is rebuilt or the
+  screen is revisited; it used to stop receiving values after a rebuild.
+- Page and application `responsive.formFactor`, custom `breakpoints`, and a
+  host `FormFactorScope` are honoured.
+
 ## [0.7.5] - 2026-12-14
 
 ### Fixed
