@@ -125,6 +125,14 @@ class AppMetadataProvider {
       publisher: m.publisher?.name,
       homepage: m.homepage,
       privacyPolicy: m.privacyPolicy,
+      localization: <String, LocalizedAppMetadata>{
+        for (final entry in (m.localization ?? const {}).entries)
+          entry.key: LocalizedAppMetadata(
+            name: entry.value.name,
+            description: entry.value.description,
+            iconUri: resolveUri(entry.value.icon),
+          ),
+      },
       extra: m.metadata,
     );
   }

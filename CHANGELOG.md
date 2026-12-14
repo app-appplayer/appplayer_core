@@ -1,3 +1,12 @@
+## [0.7.5] - 2026-12-14
+
+### Fixed
+- A bundle's per-locale name, description and icon (manifest
+  `localization`) reach the app's metadata (FR-META-003). They were dropped,
+  so a host showed the default-language description in every language.
+  `AppMetadata.localization` holds them, icons resolved like `iconUri`, and
+  `localizedFor(languageTag)` picks the exact tag, then the language.
+
 ## [0.7.4] - 2026-12-14
 
 Requires `flutter_mcp_ui_runtime` 0.9.3.

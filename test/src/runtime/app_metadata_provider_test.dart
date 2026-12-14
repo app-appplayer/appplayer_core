@@ -57,8 +57,7 @@ void main() {
       expect(sink.callCount, 1);
     });
 
-    test('TC-META-002: online miss returns null (graceful fallback)',
-        () async {
+    test('TC-META-002: online miss returns null (graceful fallback)', () async {
       when(() => client.readResource('ui://app/info'))
           .thenThrow(StateError('not supported'));
       final provider = AppMetadataProvider();
@@ -84,6 +83,36 @@ void main() {
       expect(metadata.sourceKind, 'localBundle');
       expect(metadata.iconUri, 'file:///b/assets/icon.png');
       expect(metadata.category, 'entertainment');
+    });
+
+    test('TC-META-010: manifest localization reaches the metadata', () {
+      final bundle = McpBundle(
+        manifest: BundleManifest(
+          id: 'b1',
+          name: 'Demo',
+          version: '1.0.0',
+          type: BundleType.application,
+          description: 'A demo',
+          localization: const {
+            'ko': LocalizedInfo(
+              name: '데모',
+              description: '데모 앱',
+              icon: 'bundle://assets/icon_ko.png',
+            ),
+            'zh-Hans': LocalizedInfo(name: '演示'),
+          },
+        ),
+      );
+      final metadata = AppMetadataProvider()
+          .fromBundle(bundle, BundleUriResolver(bundleRootPath: '/b'));
+      final ko = metadata.localizedFor('ko-KR')!;
+      expect(ko.name, '데모');
+      expect(ko.description, '데모 앱');
+      expect(ko.iconUri, 'file:///b/assets/icon_ko.png');
+      expect(metadata.localizedFor('zh')!.name, '演示');
+      expect(metadata.localizedFor('ja'), isNull);
+      expect(metadata.description, 'A demo');
+      expect(LocalizedAppMetadata.fromJson(ko.toJson())!.iconUri, ko.iconUri);
     });
 
     test('TC-META-004: sink exception swallowed', () async {
