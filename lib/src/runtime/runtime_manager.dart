@@ -10,11 +10,21 @@ import '../session/app_handle.dart';
 /// Keying on [AppHandle] separates `server:` and `bundle:` namespaces so the
 /// same id string cannot collide across sources (FR-SESSION-006).
 class RuntimeManager extends ChangeNotifier {
-  RuntimeManager({Logger? logger, RuntimeCapabilities? capabilities})
-      : _logger = logger ?? NoopLogger(),
-        _capabilities = capabilities ?? RuntimeCapabilities.none;
+  RuntimeManager({
+    Logger? logger,
+    RuntimeCapabilities? capabilities,
+    NotificationPort? Function(AppHandle app)? notificationFor,
+  })  : _logger = logger ?? NoopLogger(),
+        _capabilities = capabilities ?? RuntimeCapabilities.none,
+        _notificationFor = notificationFor;
 
   final Logger _logger;
+
+  /// The notification port for one app's runtime. Per app because the
+  /// runtime does not know whose document it runs, and a notification must
+  /// name its sender. Null (or answering null) leaves `client.notification`
+  /// reporting `UNSUPPORTED`. A port already in [_capabilities] wins.
+  final NotificationPort? Function(AppHandle app)? _notificationFor;
 
   /// Platform powers every runtime this manager creates is given (UI DSL
   /// §6.13): sound, media decoding, a web engine, a tile source. The runtime
@@ -39,10 +49,29 @@ class RuntimeManager extends ChangeNotifier {
     }
     _logger.debug('Creating runtime', {'handle': handle.toString()});
     final runtime = MCPUIRuntime();
-    runtime.engine.capabilities = _capabilities;
+    runtime.engine.capabilities = _capabilitiesFor(handle);
     _runtimes[handle] = runtime;
     notifyListeners();
     return runtime;
+  }
+
+  RuntimeCapabilities _capabilitiesFor(AppHandle handle) {
+    final shared = _capabilities;
+    if (shared.notification != null) return shared;
+    final notification = _notificationFor?.call(handle);
+    if (notification == null) return shared;
+    return RuntimeCapabilities(
+      sound: shared.sound,
+      media: shared.media,
+      webViewBuilder: shared.webViewBuilder,
+      pdfBuilder: shared.pdfBuilder,
+      mapBuilder: shared.mapBuilder,
+      lottieBuilder: shared.lottieBuilder,
+      payment: shared.payment,
+      location: shared.location,
+      notification: notification,
+      mediaSupportsVideo: shared.mediaSupportsVideo,
+    );
   }
 
   /// FR-RUNTIME-003
@@ -53,8 +82,8 @@ class RuntimeManager extends ChangeNotifier {
     try {
       await runtime.destroy();
     } catch (e, st) {
-      _logger.logError('Runtime destroy failed', e, st,
-          {'handle': handle.toString()});
+      _logger.logError(
+          'Runtime destroy failed', e, st, {'handle': handle.toString()});
     }
     _runtimes.remove(handle);
     notifyListeners();
@@ -62,14 +91,13 @@ class RuntimeManager extends ChangeNotifier {
 
   /// FR-RUNTIME-004
   Future<void> removeAllRuntimes() async {
-    _logger.debug('Removing all runtimes',
-        {'count': _runtimes.length});
+    _logger.debug('Removing all runtimes', {'count': _runtimes.length});
     for (final entry in _runtimes.entries.toList()) {
       try {
         await entry.value.destroy();
       } catch (e, st) {
-        _logger.logError('Runtime destroy failed', e, st,
-            {'handle': entry.key.toString()});
+        _logger.logError(
+            'Runtime destroy failed', e, st, {'handle': entry.key.toString()});
       }
     }
     _runtimes.clear();

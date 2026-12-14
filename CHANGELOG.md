@@ -1,3 +1,18 @@
+## [0.7.4] - 2026-12-14
+
+Requires `flutter_mcp_ui_runtime` 0.9.3.
+
+### Added
+- A document's `client.notification` posts a system notification on phones.
+  Each app's runtime is given its own notification port, so the post carries
+  that app's name and goes through the same per-app switch and rate limit as
+  every other notification the host shows. An app the person turned off
+  answers `NOTIFICATION_DISABLED` without asking for permission; a refused
+  system permission answers `NOTIFICATION_PERMISSION_DENIED`, and a permission
+  not yet decided is asked once at first use. Where notifications do not reach
+  the system (desktop), no port is given and the action keeps answering
+  `UNSUPPORTED`.
+
 ## [0.7.3] - 2026-12-14
 
 ### Fixed

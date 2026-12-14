@@ -70,6 +70,7 @@ import '../debug/debug_mcp_host.dart';
 import '../lifecycle/lifecycle_coordinator.dart';
 import '../notification/gated_notification_port.dart';
 import '../notification/notification_port.dart';
+import '../notification/runtime_notification_bridge.dart';
 import '../permission/platform_permission_port.dart';
 import '../platform_impl/platform_ports.dart';
 import '../schedule/job_scheduler.dart';
@@ -191,6 +192,14 @@ class AppPlayerCoreService {
   late final BackgroundExecutionPort _background;
   late final PlatformPermissionPort _permissions;
   late final AppNotificationPort _notifications;
+
+  /// Whether [_notifications] reaches the operating system. A port that
+  /// drops every post (desktop, tests) is not offered to documents: their
+  /// `client.notification` answers `UNSUPPORTED` rather than a success no
+  /// one saw.
+  bool _notificationsReachSystem = false;
+  bool Function(AppHandle app) _isNotificationMuted = _neverMuted;
+  static bool _neverMuted(AppHandle app) => false;
   late final ConnectionContinuity _continuity;
   late final JobScheduler _scheduler;
   late final LifecycleCoordinator _lifecycle;
@@ -656,8 +665,22 @@ class AppPlayerCoreService {
     // UI DSL §6.13 — the platform powers this host can actually perform. A
     // tier that wires none is still conformant: every affected widget reports
     // the absence instead of drawing a facsimile of it working.
-    _runtime =
-        RuntimeManager(logger: _logger, capabilities: runtimeCapabilities);
+    _runtime = RuntimeManager(
+      logger: _logger,
+      capabilities: runtimeCapabilities,
+      // UI DSL §4.12.9 — a document's system notification goes through the
+      // same port, switch and limit as every other notification this host
+      // shows, named for the app that sent it.
+      notificationFor: (app) => _notificationsReachSystem
+          ? RuntimeNotificationBridge(
+              app: app,
+              port: _notifications,
+              isMuted: _isNotificationMuted,
+              appName: () => _metadataCache[app]?.name,
+              logger: _logger,
+            )
+          : null,
+    );
     _appLoader = ApplicationLoader(logger: _logger);
     _toolDispatcher = ToolDispatcher(logger: _logger);
     _resourceSub = ResourceSubscriber(logger: _logger);
@@ -751,6 +774,10 @@ class AppPlayerCoreService {
     _permissions = permissionPort ?? defaultPermissionPort(logger: _logger);
     final nativeNotifications =
         notificationPort ?? defaultNotificationPort(logger: _logger);
+    _notificationsReachSystem = nativeNotifications is! NoOpNotificationPort;
+    if (notificationPolicy != null) {
+      _isNotificationMuted = notificationPolicy.isMuted;
+    }
     _notifications = notificationPolicy == null
         ? nativeNotifications
         : GatedNotificationPort(
