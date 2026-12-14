@@ -637,6 +637,10 @@ class ConnectionManager extends ChangeNotifier {
   /// open that gave up) closes the connection only when nobody does.
   bool isHeld(String serverId) => _holders[serverId]?.isNotEmpty ?? false;
 
+  /// Whether [holder] holds [serverId].
+  bool isHeldBy(String serverId, String holder) =>
+      _holders[serverId]?.contains(holder) ?? false;
+
   /// FR-CONN-004 — close [serverId] now, whoever holds it. For taking a device
   /// away (card removed, lending withdrawn — 23 §6); letting go is [release].
   Future<void> disconnect(String serverId) async {

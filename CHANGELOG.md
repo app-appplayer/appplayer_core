@@ -1,3 +1,13 @@
+## [0.7.3] - 2026-12-14
+
+### Fixed
+- An app opened while its metadata is being read keeps its connection. The
+  open now holds the connection from the moment it asks for it, so the
+  metadata read — which closes its connection only when nobody holds it — no
+  longer closes it under the open. A stdio app tapped right after it was
+  added used to fail with "Connection cancelled" and open on Retry. An open
+  that fails lets go of only the hold it took.
+
 ## [0.7.2] - 2026-12-10
 
 ### Added

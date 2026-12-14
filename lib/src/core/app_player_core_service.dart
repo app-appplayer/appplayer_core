@@ -1062,6 +1062,14 @@ class AppPlayerCoreService {
       throw ServerNotFoundException(serverId);
     }
 
+    // This host's screen holds the connection from the moment it asks for it,
+    // not from when the connect returns: a connect already under way (a
+    // metadata read) is joined, and whoever started it closes it only when
+    // nobody holds it (23 §6.1.4). closeApp lets go of it; an open that fails
+    // lets go of only the hold it took.
+    final tookHold = !_conn.isHeldBy(serverId, _appHolder);
+    _conn.retain(serverId, _appHolder);
+
     final ConnectionResult result;
     if (connectWithin == null) {
       result = await _conn.connect(server);
@@ -1072,20 +1080,19 @@ class AppPlayerCoreService {
         // Tear the attempt down before reporting it. Without this the caller
         // would be told to give up while the connect carried on. A connection
         // someone else holds is theirs: this open gives up waiting and leaves
-        // it (23 §6.1.4).
-        if (!_conn.isHeld(serverId)) await _conn.disconnect(serverId);
+        // it.
+        if (tookHold) await _conn.release(serverId, _appHolder);
         throw ConnectionTimeoutException(serverId);
       }
     }
     if (!result.success || result.connection?.client == null) {
+      if (tookHold) await _conn.release(serverId, _appHolder);
       throw ConnectionFailedException(
         serverId,
         result.error ?? 'Unknown connection failure',
       );
     }
     final client = result.connection!.client!;
-    // This host's screen now holds the connection; closeApp lets go of it.
-    _conn.retain(serverId, _appHolder);
 
     await _storage.updateLastConnected(serverId, DateTime.now());
 
