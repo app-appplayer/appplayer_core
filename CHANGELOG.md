@@ -1,3 +1,16 @@
+## [0.7.8] - 2026-12-16
+
+Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.
+
+### Fixed
+- Opening an installed bundle no longer compares `manifest.minRuntimeVersion`
+  with the UI DSL versions the runtime renders. The field is the minimum
+  AppPlayer version, not a UI DSL version, so a bundle carrying `0.1.0` was
+  refused with `BundleAdaptException` (`required=0.1.0, runtime supports
+  [1.0, 1.1, 1.2, 1.3, 1.4]`) and could not be opened. The minimum AppPlayer
+  version is checked where the bundle is installed and by the marketplace
+  before delivery; opening does not check it again.
+
 ## [0.7.7] - 2026-12-15
 
 ### Fixed

@@ -21,8 +21,7 @@ Future<McpBundle> _writeBundle(
 }) async {
   final mbd = await Directory('${tempRoot.path}/demo.mbd').create();
   await Directory('${mbd.path}/ui/pages').create(recursive: true);
-  await File('${mbd.path}/ui/app.json')
-      .writeAsString(jsonEncode(app));
+  await File('${mbd.path}/ui/app.json').writeAsString(jsonEncode(app));
   for (final e in pages.entries) {
     await File('${mbd.path}/ui/pages/${e.key}.json')
         .writeAsString(jsonEncode(e.value));
@@ -138,19 +137,17 @@ void main() {
 
   group('BundleApplicationAdapter (MOD-BUNDLE-004)', () {
     test('TC-BUNDLE-ADAPT-001: ui/app.json pass-through', () async {
-      final bundle = await _writeBundle(tempRoot,
-          app: <String, dynamic>{
-            'type': 'application',
-            'title': 'Demo',
-            'initialRoute': '/',
-            'routes': {'/': 'ui://pages/main'},
-          },
-          pages: {
-            'main': {
-              'type': 'page',
-              'content': {'type': 'text', 'content': 'hi'},
-            },
-          });
+      final bundle = await _writeBundle(tempRoot, app: <String, dynamic>{
+        'type': 'application',
+        'title': 'Demo',
+        'initialRoute': '/',
+        'routes': {'/': 'ui://pages/main'},
+      }, pages: {
+        'main': {
+          'type': 'page',
+          'content': {'type': 'text', 'content': 'hi'},
+        },
+      });
       final adapter = BundleApplicationAdapter();
       final def = await adapter.adapt(
         bundle,
@@ -184,44 +181,43 @@ void main() {
           const BundleEntryPoint(BundleEntryType.ui, 'main'),
           uriResolver: BundleUriResolver(),
         ),
-        throwsA(predicate((e) =>
-            _adapt(e, BundleAdaptReason.unsupportedEntryPoint))),
+        throwsA(predicate(
+            (e) => _adapt(e, BundleAdaptReason.unsupportedEntryPoint))),
       );
     });
 
-    test('TC-BUNDLE-ADAPT-003: minRuntimeVersion too high → throws',
-        () async {
+    test(
+        'TC-BUNDLE-ADAPT-003: minRuntimeVersion (minimum AppPlayer version) '
+        'never blocks opening', () async {
       final bundle = await _writeBundle(
         tempRoot,
         app: {'type': 'application'},
         minRuntimeVersion: '99.0',
       );
-      expect(
-        () => BundleApplicationAdapter().adapt(
-          bundle,
-          const BundleEntryPoint(BundleEntryType.ui, 'main'),
-          uriResolver: BundleUriResolver(),
-        ),
-        throwsA(predicate((e) =>
-            _adapt(e, BundleAdaptReason.incompatibleRuntimeVersion))),
+      final def = await BundleApplicationAdapter().adapt(
+        bundle,
+        const BundleEntryPoint(BundleEntryType.ui, 'main'),
+        uriResolver: BundleUriResolver(),
       );
+      expect(def, isNotNull);
     });
 
     test('TC-BUNDLE-ADAPT-004: pageLoader resolves ui://pages/<id> from disk',
         () async {
-      final bundle = await _writeBundle(tempRoot,
-          app: {
-            'type': 'application',
-            'routes': {'/': 'ui://pages/main', '/settings': 'ui://pages/settings'},
-          },
-          pages: {
-            'main': {'type': 'page', 'content': {'type': 'text'}},
-            'settings': {
-              'type': 'page',
-              'route': '/settings',
-              'content': {'type': 'text', 'content': 'settings body'},
-            },
-          });
+      final bundle = await _writeBundle(tempRoot, app: {
+        'type': 'application',
+        'routes': {'/': 'ui://pages/main', '/settings': 'ui://pages/settings'},
+      }, pages: {
+        'main': {
+          'type': 'page',
+          'content': {'type': 'text'}
+        },
+        'settings': {
+          'type': 'page',
+          'route': '/settings',
+          'content': {'type': 'text', 'content': 'settings body'},
+        },
+      });
       final adapter = BundleApplicationAdapter();
       final def = await adapter.adapt(
         bundle,
@@ -236,14 +232,15 @@ void main() {
 
     test('TC-BUNDLE-ADAPT-005: pageLoader throws for missing page file',
         () async {
-      final bundle = await _writeBundle(tempRoot,
-          app: {
-            'type': 'application',
-            'routes': {'/': 'ui://pages/main'},
-          },
-          pages: {
-            'main': {'type': 'page', 'content': {'type': 'text'}},
-          });
+      final bundle = await _writeBundle(tempRoot, app: {
+        'type': 'application',
+        'routes': {'/': 'ui://pages/main'},
+      }, pages: {
+        'main': {
+          'type': 'page',
+          'content': {'type': 'text'}
+        },
+      });
       final def = await BundleApplicationAdapter().adapt(
         bundle,
         const BundleEntryPoint(BundleEntryType.ui, 'main'),

@@ -1,5 +1,3 @@
-import 'package:flutter_mcp_ui_core/flutter_mcp_ui_core.dart'
-    show MCPUIDSLVersion;
 import 'package:mcp_bundle/mcp_bundle.dart'
     hide BundleLoadException, BundleLoader, MetricsPort;
 
@@ -34,8 +32,6 @@ class BundleApplicationAdapter {
     BundleEntryPoint entry, {
     required BundleUriResolver uriResolver,
   }) async {
-    _assertRuntimeCompatibility(bundle.manifest);
-
     final bundleId = bundle.manifest.id;
     // What adapting needs is readable files, not a directory. A bundle
     // installed into host-provided storage has the former and never the
@@ -45,8 +41,7 @@ class BundleApplicationAdapter {
       throw BundleAdaptException(
         bundleId: bundleId,
         reason: BundleAdaptReason.unsupportedEntryPoint,
-        message:
-            'Bundle carries no files — inline / remote refs must be '
+        message: 'Bundle carries no files — inline / remote refs must be '
             'materialised into a directory or a bundle store before '
             'adapting',
       );
@@ -57,8 +52,7 @@ class BundleApplicationAdapter {
       throw BundleAdaptException(
         bundleId: bundleId,
         reason: BundleAdaptReason.unsupportedEntryPoint,
-        message:
-            'ui/app.json not found in installed bundle '
+        message: 'ui/app.json not found in installed bundle '
             '${bundle.directory ?? bundleId} '
             '— the bundle likely predates the filesystem-snapshot layout. '
             'Delete the app entry in the launcher and reinstall from '
@@ -75,8 +69,8 @@ class BundleApplicationAdapter {
       }
       definitionJson = raw;
     } catch (e, st) {
-      _logger.logError('bundle.adapter.app_json_parse', e, st,
-          {'bundleId': bundleId});
+      _logger.logError(
+          'bundle.adapter.app_json_parse', e, st, {'bundleId': bundleId});
       throw BundleAdaptException(
         bundleId: bundleId,
         reason: BundleAdaptReason.unsupportedEntryPoint,
@@ -89,8 +83,8 @@ class BundleApplicationAdapter {
       rewritten =
           uriResolver.rewriteDefinition(definitionJson) as Map<String, dynamic>;
     } on BundleUriResolutionException catch (e, st) {
-      _logger.logError('bundle.adapter.uri_resolution', e, st,
-          {'bundleId': bundleId});
+      _logger.logError(
+          'bundle.adapter.uri_resolution', e, st, {'bundleId': bundleId});
       throw BundleAdaptException(
         bundleId: bundleId,
         reason: BundleAdaptReason.uriResolution,
@@ -103,8 +97,7 @@ class BundleApplicationAdapter {
     _logger.debug('bundle.adapter.result', {
       'bundleId': bundleId,
       'entry': entry.toString(),
-      'routes':
-          (rewritten['routes'] as Map?)?.length ?? 0,
+      'routes': (rewritten['routes'] as Map?)?.length ?? 0,
     });
 
     return ApplicationDefinition(
@@ -167,19 +160,5 @@ class BundleApplicationAdapter {
       return rel.endsWith('.json') ? rel : '$rel.json';
     }
     return null;
-  }
-
-  void _assertRuntimeCompatibility(BundleManifest manifest) {
-    final required = manifest.minRuntimeVersion;
-    if (required == null || required.isEmpty) return;
-
-    if (!MCPUIDSLVersion.isCompatible(required)) {
-      throw BundleAdaptException(
-        bundleId: manifest.id,
-        reason: BundleAdaptReason.incompatibleRuntimeVersion,
-        message:
-            'required=$required, runtime supports ${MCPUIDSLVersion.supported}',
-      );
-    }
   }
 }
