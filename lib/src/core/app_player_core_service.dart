@@ -34,7 +34,11 @@ import 'package:brain_kernel/brain_kernel.dart'
 // tools drive) and the `connectExtension` seam helper live
 // outside the main barrel.
 import 'package:brain_kernel/mcp_host.dart'
-    show ExtensionTransportConnect, McpClientKernelHost, connectExtension;
+    show
+        ExtensionTransportConnect,
+        FollowsHostClient,
+        McpClientKernelHost,
+        connectExtension;
 import 'package:mcp_client/mcp_client.dart' show Client, ClientTransport;
 import '../bundle/bundle_application_adapter.dart';
 import '../js/atom_category.dart';
@@ -2274,6 +2278,7 @@ class AppPlayerCoreService {
   /// client. Runs on first connect too, where it is a no-op: nothing has
   /// subscribed yet and the open path registers its own handler.
   void _reattachOpenApps(String serverId, Client client) {
+    _followAdoptedOrigin(serverId, client);
     // Every runtime fed by THIS server, not just the full-screen app: a
     // composed dashboard tile watches the same device through its own summary
     // runtime and would otherwise be the one surface still frozen after a
@@ -2308,6 +2313,36 @@ class AppPlayerCoreService {
         } catch (e, st) {
           _logger.logError('reattach after reconnect failed', e, st,
               {'serverId': serverId, 'handle': handle.toString()});
+        }
+      }());
+    }
+  }
+
+  /// Moves a composition origin onto the reconnected [client] (FR-RES-009).
+  ///
+  /// A bundle's `view` watches a device through the kernel's adopted
+  /// connection, not through a runtime of this server, so the runtime
+  /// re-attach above never reaches it: after a background round trip the
+  /// device's own app streamed again and the bundle dashboard stayed frozen.
+  /// Only an id the kernel already holds is moved; nothing is adopted here.
+  void _followAdoptedOrigin(String serverId, Client client) {
+    final held = _kernel?.clientHost?.connections ?? const [];
+    for (final c in held) {
+      if (c.id != serverId || c is! FollowsHostClient) continue;
+      unawaited(() async {
+        try {
+          final refused = await (c as FollowsHostClient).followClient(client);
+          if (refused.isNotEmpty) {
+            _logger.warn('origin re-subscribe refused after reconnect', {
+              'serverId': serverId,
+              'refused': refused,
+            });
+          } else {
+            _logger.info('origin followed reconnect', {'serverId': serverId});
+          }
+        } catch (e, st) {
+          _logger.logError('origin follow after reconnect failed', e, st,
+              {'serverId': serverId});
         }
       }());
     }

@@ -1,3 +1,13 @@
+## [0.7.7] - 2026-12-15
+
+### Fixed
+- A bundle screen that watches a device through a composition origin keeps
+  updating after the device reconnects. A reconnect (leaving the app and
+  coming back on a phone) re-attached only the device's own runtimes; the
+  origin the bundle watched stayed on the old client. The core now moves the
+  kernel's adopted origin onto the new client, which re-subscribes what the
+  bundle was watching. Requires brain_kernel 0.4.4.
+
 ## [0.7.6] - 2026-12-15
 
 Requires `flutter_mcp_ui_runtime` 0.9.5 and `flutter_mcp_ui_core` 0.7.4.
