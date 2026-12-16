@@ -325,6 +325,35 @@ class AppPlayerCoreService {
     return adoptConnectionAsOrigin(id: id, client: client);
   }
 
+  /// Open the device a `view` names as [id], reached through [via] — another
+  /// way to the same device than the one saved under [id].
+  ///
+  /// A card is bound to a device, not to an address (platform spec 23 §5): a
+  /// card synced from another host carries an address that means nothing here,
+  /// so a host that finds the device another way (the same network, a device
+  /// of the account lending it) hands that way in. The link is opened through
+  /// the same [ConnectionManager] as every other, under [via]'s own id, and
+  /// the composed subtree knows it as [id].
+  ///
+  /// Throws when the device cannot be reached that way.
+  Future<KernelClientConnection> openDeviceAsOriginVia(
+    String id,
+    ServerConfig via,
+  ) async {
+    _assertReady();
+    final held = _conn.connections[via.id]?.client;
+    if (held != null && held.isConnected) {
+      return adoptConnectionAsOrigin(id: id, client: held);
+    }
+    final result = await _conn.connect(via);
+    final client = result.connection?.client;
+    if (!result.success || client == null) {
+      throw StateError('could not reach origin "$id" through "${via.id}"'
+          '${result.error == null ? '' : ' — ${result.error}'}');
+    }
+    return adoptConnectionAsOrigin(id: id, client: client);
+  }
+
   /// Register additional in-process capability tools after boot — e.g. a
   /// desktop io / device tool-pack (`io.*`). Host-injected and opt-in: the
   /// core depends on no capability package, so platform-specific adapters

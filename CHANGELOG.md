@@ -1,3 +1,13 @@
+## Unreleased
+
+### Added
+- `openDeviceAsOriginVia(id, via)`: a host opens the device a bundle's `view`
+  names through another way than the one saved under that id — the same
+  network, or a device of the account lending it — and the composed subtree
+  knows it by the name the bundle used. A card synced from another device
+  carries an address that means nothing here, so the embedded screen of a
+  device that opened from its own tile stayed empty (FR-RES-010).
+
 ## [0.7.9] - 2026-12-16
 
 Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.

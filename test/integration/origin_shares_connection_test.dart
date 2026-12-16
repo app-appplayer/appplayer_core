@@ -86,6 +86,17 @@ void main() {
     expect(dials, 1);
   });
 
+  test(
+      'a device reached another way is the origin the view names, and the way '
+      'is opened once (platform spec 23 §5.6)', () async {
+    final lent = _device('peer://fold/esp32.node');
+    await core.openDeviceAsOriginVia('esp32.node#u1', lent);
+    expect(dials, 1);
+    await core.openDeviceAsOriginVia('esp32.node#u1', lent);
+    expect(dials, 1, reason: 'the link through that way is reused');
+    expect(core.isServerConnected('peer://fold/esp32.node'), isTrue);
+  });
+
   test('an unknown id is refused rather than dialled', () async {
     await expectLater(
       core.openSavedDeviceAsOrigin('nope.node'),
