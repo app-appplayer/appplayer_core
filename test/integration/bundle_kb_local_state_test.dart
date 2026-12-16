@@ -98,6 +98,35 @@ void main() {
     expect(await kv.keys(prefix: 'app/$appKey/'), isEmpty);
   });
 
+  test('an update of the same bundle keeps its records', () async {
+    final core = await boot(appIdOf: (_) => 'listing:air');
+    final first = await core.installBundleFromDirectory(_fixture());
+    await seed('listing:air');
+    final again = await core.installBundleFromDirectory(_fixture());
+    expect(again.id, first.id);
+    expect((await records.read('listing:air', 'notes/a'))?.value,
+        <String, Object?>{'n': 1});
+  });
+
+  test('records carry to the id an app moved to, and only into an empty one',
+      () async {
+    final core = await boot();
+    await seed('listing:old');
+    expect(await core.carryAppRecords(
+        fromAppId: 'listing:old', toAppId: 'listing:new'), 1);
+    expect((await records.read('listing:new', 'notes/a'))?.value,
+        <String, Object?>{'n': 1});
+    expect((await records.read('listing:old', 'notes/a'))?.value,
+        <String, Object?>{'n': 1});
+
+    await records.write('listing:other', 'notes/a', <String, Object?>{'n': 9},
+        expected: KbExpectation.unknown);
+    expect(await core.carryAppRecords(
+        fromAppId: 'listing:old', toAppId: 'listing:other'), 0);
+    expect((await records.read('listing:other', 'notes/a'))?.value,
+        <String, Object?>{'n': 9});
+  });
+
   test('records in a file-backed store survive a new core on the same root',
       () async {
     final root = '${tmp.path}${Platform.pathSeparator}kv';

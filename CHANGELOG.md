@@ -1,12 +1,33 @@
-## Unreleased
+## [0.7.10] - 2026-12-16
+
+Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.
 
 ### Added
+- `carryAppRecords(fromAppId:, toAppId:)`: carries an app's `host.kb` records
+  to the id the app moved to (a marketplace listing merged into another),
+  only when the new id holds none; the old records stay (FR-KB-CARRY-001).
 - `openDeviceAsOriginVia(id, via)`: a host opens the device a bundle's `view`
   names through another way than the one saved under that id — the same
   network, or a device of the account lending it — and the composed subtree
   knows it by the name the bundle used. A card synced from another device
   carries an address that means nothing here, so the embedded screen of a
   device that opened from its own tile stayed empty (FR-RES-010).
+
+### Fixed
+- Two devices serving the same bundle no longer share one run of it. A served
+  bundle's sections, session and tool names run under the device's connection
+  (`served:<connection id>`),
+  so closing one device leaves the other one's bundle running; before, the
+  second device took over the first one's tool names and closing either
+  removed them for both. What the app keeps (`host.kb`) stays keyed by the
+  bundle (FR-RES-011).
+- A bundle with the id of one already installed no longer replaces it unless
+  it is the same bundle. Its identity is its id with every identity value it
+  carries (`publisher.name`, `provider`, the verified signer): when all of them
+  match it is an update; otherwise it is installed beside the other under its
+  own key `<id>#<identity hash>`, and opens, runs and is removed under that key.
+  A bundle already installed keeps its key, and its metadata (`appId`)
+  names that key so each card gets its own name and icon (FR-INSTALL-010).
 
 ## [0.7.9] - 2026-12-16
 

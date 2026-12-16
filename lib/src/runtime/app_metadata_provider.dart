@@ -97,8 +97,11 @@ class AppMetadataProvider {
     }
   }
 
-  /// FR-META-003 — extract metadata from a bundle manifest.
-  AppMetadata fromBundle(McpBundle bundle, BundleUriResolver uriResolver) {
+  /// FR-META-003 — extract metadata from a bundle manifest. [appId] is the
+  /// id the bundle is installed and run under (its install key, platform
+  /// spec 23 §5.4); it defaults to the manifest id.
+  AppMetadata fromBundle(McpBundle bundle, BundleUriResolver uriResolver,
+      {String? appId}) {
     String? resolveUri(String? raw) {
       if (raw == null) return null;
       if (!raw.startsWith('bundle://')) return raw;
@@ -112,7 +115,7 @@ class AppMetadataProvider {
 
     final m = bundle.manifest;
     return AppMetadata(
-      appId: m.id,
+      appId: appId ?? m.id,
       sourceKind: 'localBundle',
       name: m.name,
       version: m.version,

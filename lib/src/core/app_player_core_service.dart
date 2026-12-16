@@ -22,6 +22,7 @@ import 'package:brain_kernel/brain_kernel.dart'
         BundleKbStore,
         InMemoryKvStoragePort,
         KbAccountRecords,
+        KbExpectation,
         KbRecordStore,
         KvKbRecordStore,
         KvStoragePort,
@@ -1299,9 +1300,21 @@ class AppPlayerCoreService {
       // resolve. Its declarative sections (knowledge / settings / behavior /
       // tool declarations) come live here, identical to a local bundle. Tool
       // execution stays remote (`tools/call`).
+      //
+      // The sections run under this device's connection, not under the
+      // bundle's id: two devices serving the same bundle are two devices
+      // (platform spec 23 §5.4), and under one id the second open shared the
+      // first one's activation and tool names, so closing either took the
+      // other's down with it. The `served:` prefix keeps the scope apart from
+      // an installed bundle whose id happens to equal the server's. What the
+      // app keeps (`host.kb`) stays keyed by the bundle, as it always was.
       if (servedBundle != null) {
-        servedBundleId = servedBundle.manifest.id;
-        jsState = await _activateBundleSections(servedBundle, servedBundleId);
+        servedBundleId = 'served:$serverId';
+        jsState = await _activateBundleSections(
+          servedBundle,
+          servedBundleId,
+          appBundleId: servedBundle.manifest.id,
+        );
       }
     } else {
       // Reused runtime — honour the caller's trust level in case the
@@ -1358,10 +1371,12 @@ class AppPlayerCoreService {
       bundleRootPath: bundle.directory,
       logger: _logger,
     );
-    final metadata = _metadataProvider.fromBundle(bundle, uriResolver);
+    final bundleId = _runIdOf(bundleRef, bundle);
+    final metadata =
+        _metadataProvider.fromBundle(bundle, uriResolver, appId: bundleId);
     await _metadataProvider.publish(metadata);
-    _metadataCache[AppHandle.bundle(bundle.manifest.id)] = metadata;
-    _logger.debug('bundle.metadata.prefetch', {'bundleId': bundle.manifest.id});
+    _metadataCache[AppHandle.bundle(bundleId)] = metadata;
+    _logger.debug('bundle.metadata.prefetch', {'bundleId': bundleId});
     return metadata;
   }
 
@@ -1418,14 +1433,20 @@ class AppPlayerCoreService {
   }) async {
     _assertReady();
     final bundle = await _bundleLoader.load(bundleRef);
-    final bundleId = bundle.manifest.id;
+    final bundleId = _runIdOf(bundleRef, bundle);
 
     return _withTenantGuard(
       bundleId: bundleId,
-      operation: () =>
-          _openFromBundleImpl(bundle, trustLevel, entry, identity, launchRoute),
+      operation: () => _openFromBundleImpl(
+          bundle, trustLevel, entry, identity, launchRoute, bundleId),
     );
   }
+
+  /// The id a bundle runs under: its install key when it was installed —
+  /// two bundles of the same id installed apart run apart (platform spec 23
+  /// §5.4) — its manifest id otherwise.
+  String _runIdOf(BundleRef ref, McpBundle bundle) =>
+      ref is BundleInstalledRef ? ref.bundleId : bundle.manifest.id;
 
   /// Bundles activated as plugins, by plugin id (platform spec 29 §2).
   final Map<String, _JsToolWireState?> _pluginBundles =
@@ -1519,8 +1540,9 @@ class AppPlayerCoreService {
       McpBundle bundle, TrustLevel trustLevel,
       [EntryContext? launchEntry,
       IdentityContext? identity,
-      String? launchRoute]) async {
-    final bundleId = bundle.manifest.id;
+      String? launchRoute,
+      String? runId]) async {
+    final bundleId = runId ?? bundle.manifest.id;
     _bundleResolver.assertApplicationType(bundle);
     _assertRequirements(bundle);
     final entry = _bundleResolver.resolveEntry(bundle);
@@ -1538,7 +1560,8 @@ class AppPlayerCoreService {
       logger: _logger,
     );
 
-    final metadata = _metadataProvider.fromBundle(bundle, uriResolver);
+    final metadata =
+        _metadataProvider.fromBundle(bundle, uriResolver, appId: bundleId);
     await _metadataProvider.publish(metadata);
 
     final ApplicationDefinition definition;
@@ -1620,10 +1643,15 @@ class AppPlayerCoreService {
   /// document). Tool execution is unaffected — JS tools run in-process on the
   /// host, and non-JS tool calls dispatch wherever the dispatcher routes
   /// them. Returns the JS wire state so the caller tears it down on close.
+  /// Brings [bundle]'s sections live under [bundleId] — the scope its
+  /// activation, session and tool names run under. [appBundleId] names the
+  /// bundle for what the app keeps; it is [bundleId] unless the bundle runs
+  /// under another scope (a served bundle runs under its device).
   Future<_JsToolWireState?> _activateBundleSections(
     McpBundle bundle,
-    String bundleId,
-  ) async {
+    String bundleId, {
+    String? appBundleId,
+  }) async {
     // brain_kernel BundleActivation — registers every manifest category
     // (skill / profile / philosophy / fact / flow / agent plus tools and
     // knowledge.sources). Silently skipped when the bridge is not booted.
@@ -1665,7 +1693,7 @@ class AppPlayerCoreService {
     // The bundle's own tools run in-process on the host — js scripts, and the
     // cloud endpoints and MCP servers it declares — for a served bundle too
     // (script tools are host-side per the serving contract).
-    return _wireJsTools(bundle, bundleId);
+    return _wireJsTools(bundle, bundleId, appBundleId: appBundleId);
   }
 
   /// The app identity a bundle's `host.kb` state is keyed by.
@@ -1689,8 +1717,10 @@ class AppPlayerCoreService {
 
   Future<_JsToolWireState?> _wireJsTools(
     McpBundle bundle,
-    String bundleId,
-  ) async {
+    String bundleId, {
+    String? appBundleId,
+  }) async {
+    final appId = _appIdFor(appBundleId ?? bundleId);
     final tools = bundle.tools?.tools ?? const [];
     // cloud / mcp first: they need no runtime, and a js tool that reaches them
     // through `host.mcp.callTool` must find them registered. The cloud runner
@@ -1753,7 +1783,7 @@ class AppPlayerCoreService {
 
     final runtime = JsToolRuntime();
     final session = _sessions[bundleId];
-    final memberPort = _memberPortOf?.call(_appIdFor(bundleId));
+    final memberPort = _memberPortOf?.call(appId);
     final atoms = <AtomCategory>[
       McpAtom(_toolDispatcher,
           bridge: _bridge, session: session, scope: bundleId),
@@ -1761,7 +1791,7 @@ class AppPlayerCoreService {
         AgentAtom(_kernel!, bridge: _bridge, session: session),
       BundleAtom(bundle: bundle),
       KbAtom(BundleKbStore(
-        appId: _appIdFor(bundleId),
+        appId: appId,
         records: _kbRecordsForSession(),
         engine: _kernel?.queryEngine,
       )),
@@ -2014,6 +2044,30 @@ class AppPlayerCoreService {
     final installed = await _bundleInstaller.installUrl(url);
     await _invalidateBundleCaches(installed.id);
     return installed;
+  }
+
+  /// Carries an app's `host.kb` records from [fromAppId] to [toAppId] when the
+  /// app's identity moved — a marketplace listing merged into another, so the
+  /// same app is now known under the surviving id. Nothing is carried when
+  /// [toAppId] already holds records (what the app kept there is newer), and
+  /// [fromAppId] is left as it is. Answers how many records were carried.
+  Future<int> carryAppRecords({
+    required String fromAppId,
+    required String toAppId,
+  }) async {
+    _assertReady();
+    if (fromAppId == toAppId) return 0;
+    final store = _kbRecordsForSession();
+    if ((await store.list(toAppId, '')).isNotEmpty) return 0;
+    var carried = 0;
+    for (final record in await store.list(fromAppId, '')) {
+      await store.write(toAppId, record.key, record.value,
+          expected: KbExpectation.absent);
+      carried++;
+    }
+    _logger.info('kb.carry',
+        {'from': fromAppId, 'to': toAppId, 'records': carried});
+    return carried;
   }
 
   /// The `kb` records a session opened now uses: the account's while the host

@@ -12,6 +12,7 @@
 /// layering rule.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:appplayer_core/appplayer_core.dart';
@@ -74,6 +75,7 @@ class _InMemoryRegistry extends ValueNotifier<List<_Entry>>
 }
 
 void main() {
+  _sameIdTwoPublishers();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
@@ -173,6 +175,64 @@ void main() {
     await core.uninstallBundle(installed.id);
     expect(core.isBundleLoaded(installed.id), isFalse,
         reason: 'uninstall must invalidate the cached runtime');
+  });
+}
+
+void _sameIdTwoPublishers() {
+  test(
+      'two bundles of one id installed apart each name their own card '
+      '(metadata appId is the install key, platform spec 23 §5.4)', () async {
+    final tmp = await Directory.systemTemp
+        .createTemp('appplayer-bundle-meta-twin-test-');
+    addTearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+    Future<String> copyAs(String name, String publisher, String title) async {
+      final dir = Directory('${tmp.path}/src-$name.mbd');
+      final src = Directory(_resolveMbd());
+      await for (final e in src.list(recursive: true)) {
+        final rel = e.path.substring(src.path.length + 1);
+        if (e is File) {
+          await File('${dir.path}/$rel').create(recursive: true);
+          await e.copy('${dir.path}/$rel');
+        }
+      }
+      final file = File('${dir.path}/manifest.json');
+      final doc = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      final m = doc['manifest'] as Map<String, dynamic>;
+      m['publisher'] = {'name': publisher};
+      m['name'] = title;
+      await file.writeAsString(jsonEncode(doc));
+      return dir.path;
+    }
+
+    final registry = _InMemoryRegistry(const []);
+    final sink = RegistryMetadataSink<_Entry>(
+      registry: registry,
+      merge: (e, m) => e.copyWith(name: m.name),
+    );
+    final core = AppPlayerCoreService();
+    await core.initialize(
+      storage: InMemoryServerStorage(),
+      bundleInstallRoot: '${tmp.path}/root',
+      appMetadataSink: sink,
+    );
+    addTearDown(() async => core.dispose());
+
+    final a = await core.installBundleFromDirectory(
+        await copyAs('a', 'Acme', 'Acme Probe'));
+    final b = await core.installBundleFromDirectory(
+        await copyAs('b', 'Other', 'Other Probe'));
+    expect(b.id, isNot(a.id));
+    await registry.add(_Entry(id: a.id, name: a.id));
+    await registry.add(_Entry(id: b.id, name: b.id));
+
+    final mb = await core.fetchBundleMetadata(BundleInstalledRef(b.id));
+    expect(mb.appId, b.id);
+    await core.fetchBundleMetadata(BundleInstalledRef(a.id));
+
+    expect(registry.byId(a.id)!.name, 'Acme Probe');
+    expect(registry.byId(b.id)!.name, 'Other Probe');
   });
 }
 
