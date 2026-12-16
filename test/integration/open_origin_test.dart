@@ -24,6 +24,7 @@ void main() {
     await core.initialize(
       storage: _NoopServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
     );
     addTearDown(() async {
       await core.dispose();

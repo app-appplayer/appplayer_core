@@ -32,7 +32,7 @@ void main() {
   group('AppPlayerCoreService (MOD-CORE-001)', () {
     test('TC-CORE-001: initialize exposes public surface', () async {
       final core = _testCore();
-      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles');
+      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       expect(core.connections, isEmpty);
       expect(core.currentTenant, isNull);
       await core.dispose();
@@ -44,6 +44,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
       );
       final names = core.toolDispatcherForInternals.inProcessToolNames;
       // bk.* present ⇒ the kernel booted; mcp.* present ⇒ the mcp_client
@@ -56,9 +57,9 @@ void main() {
 
     test('TC-CORE-002: double initialize throws', () async {
       final core = _testCore();
-      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles');
+      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await expectLater(
-        core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles'),
+        core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0'),
         throwsA(isA<StateError>()),
       );
       await core.dispose();
@@ -74,7 +75,7 @@ void main() {
 
     test('TC-CORE-005: openAppFromServer unknown server', () async {
       final core = _testCore();
-      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles');
+      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await expectLater(
         core.openAppFromServer('nope'),
         throwsA(isA<ServerNotFoundException>()),
@@ -90,6 +91,7 @@ void main() {
       await core.initialize(
         storage: storage,
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
         tenantSource: _FakeTenantSource({
           'A': const TenantContext(
             appCode: 'A',
@@ -112,6 +114,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
         tenantSource: _FakeTenantSource({
           'A': const TenantContext(
             appCode: 'A',
@@ -129,7 +132,7 @@ void main() {
 
     test('TC-CORE-011: dispose resets state', () async {
       final core = _testCore();
-      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles');
+      await core.initialize(storage: InMemoryServerStorage(), bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await core.dispose();
       await expectLater(
         core.openAppFromServer('x'),
@@ -145,7 +148,7 @@ void main() {
       final core = AppPlayerCoreService.forTesting(
         connector: (_) async => throw StateError('cannot connect'),
       );
-      await core.initialize(storage: storage, bundleInstallRoot: '/tmp/core-test-bundles');
+      await core.initialize(storage: storage, bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await expectLater(
         core.openAppFromServer('s1'),
         throwsA(isA<ConnectionFailedException>()),
@@ -157,7 +160,7 @@ void main() {
       final core = _testCore();
       await core.initialize(
           storage: InMemoryServerStorage(),
-          bundleInstallRoot: '/tmp/core-test-bundles');
+          bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await expectLater(
         core.fetchServerMetadata('nope'),
         throwsA(isA<ServerNotFoundException>()),
@@ -187,7 +190,7 @@ void main() {
       final core =
           AppPlayerCoreService.forTesting(connector: (_) async => client);
       await core.initialize(
-          storage: storage, bundleInstallRoot: '/tmp/core-test-bundles');
+          storage: storage, bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
 
       final metadata = await core.fetchServerMetadata('s1');
       expect(metadata, isNotNull);
@@ -209,7 +212,7 @@ void main() {
         connector: (_) async => throw StateError('cannot connect'),
       );
       await core.initialize(
-          storage: storage, bundleInstallRoot: '/tmp/core-test-bundles');
+          storage: storage, bundleInstallRoot: '/tmp/core-test-bundles', appPlayerVersion: '0.1.0');
       await expectLater(
         core.fetchServerMetadata('s1'),
         throwsA(isA<ConnectionFailedException>()),
@@ -227,6 +230,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
       );
       expect(core.settings, isA<InMemorySettingsStore>());
       await core.dispose();
@@ -238,6 +242,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
         settingsStore: injected,
       );
       expect(core.settings, same(injected));
@@ -249,6 +254,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
         workspaceId: 'appplayer.standard',
       );
       // No public reader for workspaceId, but a clean dispose proves
@@ -270,6 +276,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
       );
       // Three branches: bundle handle, server handle, null.
       core.setActiveSession(const AppHandle.bundle('com.example.a'));
@@ -285,6 +292,7 @@ void main() {
       await core.initialize(
         storage: storage,
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
       );
       // list — empty.
       expect(await core.listServers(), isEmpty);
@@ -309,6 +317,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-test-bundles',
+        appPlayerVersion: '0.1.0',
       );
       expect(
         await core.setMcpLoggingLevel('never', McpLogLevel.info),

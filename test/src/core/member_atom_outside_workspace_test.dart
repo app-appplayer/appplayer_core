@@ -25,6 +25,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
     );
     addTearDown(() async => core.dispose());
     await core.installBundleFromDirectory(

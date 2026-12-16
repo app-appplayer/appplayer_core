@@ -604,6 +604,10 @@ class AppPlayerCoreService {
     RuntimeLogHandler? onRuntimeLog,
     required ServerStorage storage,
     required String bundleInstallRoot,
+    // The AppPlayer version of this host, as `name+build` (`0.1.18+27`). The
+    // installer checks a bundle's `compatibility` range against it (bundle
+    // spec 10 §10.5.1; platform spec 06 ⑤); only the name is compared.
+    required String appPlayerVersion,
     BundleInstallStore? bundleInstallStore,
     String workspaceId = 'appplayer',
     TenantSource? tenantSource,
@@ -743,10 +747,12 @@ class AppPlayerCoreService {
     _bundleInstaller = bundleInstallStore != null
         ? BundleInstallerAdapter.onStore(
             store: bundleInstallStore,
+            appPlayerVersion: appPlayerVersion,
             logger: _logger,
           )
         : BundleInstallerAdapter(
             installRoot: bundleInstallRoot,
+            appPlayerVersion: appPlayerVersion,
             logger: _logger,
           );
     _metadataProvider = AppMetadataProvider(

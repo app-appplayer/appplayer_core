@@ -50,7 +50,7 @@ void main() {
       connector: (_) async => board.client,
     );
     await core.initialize(
-        storage: storage, bundleInstallRoot: '/tmp/core-release-server-app');
+        storage: storage, bundleInstallRoot: '/tmp/core-release-server-app', appPlayerVersion: '0.1.0');
   });
 
   tearDown(() async {

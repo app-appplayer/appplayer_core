@@ -21,6 +21,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
       factGraph: factGraph,
     );
     addTearDown(core.dispose);

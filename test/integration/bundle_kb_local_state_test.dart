@@ -40,6 +40,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
       kvStorage: kv,
       appIdOf: appIdOf,
     );
@@ -141,6 +142,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
       kvStorage: KvStoragePortAdapter(rootDir: root),
     );
     addTearDown(core.dispose);

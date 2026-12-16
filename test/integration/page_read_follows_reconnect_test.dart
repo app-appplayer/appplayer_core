@@ -61,7 +61,7 @@ void main() {
       connector: (_) async => dialQueue.removeAt(0).client,
     );
     await core.initialize(
-        storage: storage, bundleInstallRoot: '/tmp/core-page-reconnect');
+        storage: storage, bundleInstallRoot: '/tmp/core-page-reconnect', appPlayerVersion: '0.1.0');
     await core.openAppFromServer(id);
   });
 

@@ -65,7 +65,7 @@ void main() {
 
   test('install, list, resolve and adapt with no filesystem', () async {
     final store = MemoryBundleInstallStore();
-    final installer = BundleInstallerAdapter.onStore(store: store);
+    final installer = BundleInstallerAdapter.onStore(store: store, appPlayerVersion: '0.1.0');
 
     final installed = await installer.installBytes(await _packSample(tempRoot));
     expect(installed.id, 'demo');

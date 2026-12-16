@@ -28,6 +28,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-kernel-test',
+        appPlayerVersion: '0.1.0',
       );
       expect(core.isKernelBooted, isTrue);
       await core.dispose();
@@ -39,6 +40,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-kernel-test',
+        appPlayerVersion: '0.1.0',
       );
       final names = core.inProcessToolNames;
       // 41 standard tool (bk.fact.* + bk.skill.* + bk.profile.* +
@@ -58,6 +60,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-kernel-test',
+        appPlayerVersion: '0.1.0',
       );
       // Master / home context — null handle should hit
       // `_kernel?.setActiveBundle(null)` cleanly.
@@ -70,6 +73,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-kernel-test',
+        appPlayerVersion: '0.1.0',
       );
       await core.dispose();
       // Second dispose is a no-op (no throw).
@@ -84,6 +88,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-bridge-test',
+        appPlayerVersion: '0.1.0',
       );
       expect(core.isBridgeBooted, isTrue);
       await core.dispose();
@@ -96,6 +101,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: '/tmp/core-bridge-test',
+        appPlayerVersion: '0.1.0',
       );
       // No bundle opened yet.
       expect(core.openSessionCount, 0);

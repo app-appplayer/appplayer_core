@@ -55,6 +55,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: '${tmp.path}/installed',
+      appPlayerVersion: '0.1.0',
     );
   });
 

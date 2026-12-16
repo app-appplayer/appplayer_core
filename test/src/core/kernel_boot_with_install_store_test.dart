@@ -32,6 +32,7 @@ void main() {
     await withoutFilesystem(() => core.initialize(
           storage: InMemoryServerStorage(),
           bundleInstallRoot: '',
+          appPlayerVersion: '0.1.0',
           bundleInstallStore: MemoryBundleInstallStore(),
         ));
     expect(core.isKernelBooted, isTrue);

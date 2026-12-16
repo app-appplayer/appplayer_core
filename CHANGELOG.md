@@ -1,3 +1,17 @@
+## [0.7.11] - 2026-12-16
+
+### Changed
+- **Breaking:** `initialize` takes `appPlayerVersion` (required), the host's
+  AppPlayer version as `name+build` (`0.1.18+27`). A value that is not
+  `x.y.z` or `x.y.z+build` is rejected.
+
+### Fixed
+- The installer checks a bundle's `compatibility.minRuntimeVersion` and
+  `maxRuntimeVersion` against the host's AppPlayer version, comparing the
+  version name only. Before, it compared them against the UI DSL version
+  (`1.4`): a bundle needing a newer AppPlayer installed, and one with a
+  maximum below `1.4` was refused (FR-INSTALL-008).
+
 ## [0.7.10] - 2026-12-16
 
 Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.

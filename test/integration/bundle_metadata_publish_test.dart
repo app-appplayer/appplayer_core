@@ -104,6 +104,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
       appMetadataSink: sink,
     );
     addTearDown(() async => core.dispose());
@@ -144,6 +145,7 @@ void main() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: tmp.path,
+      appPlayerVersion: '0.1.0',
     );
     addTearDown(() async => core.dispose());
 
@@ -215,6 +217,7 @@ void _sameIdTwoPublishers() {
     await core.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: '${tmp.path}/root',
+      appPlayerVersion: '0.1.0',
       appMetadataSink: sink,
     );
     addTearDown(() async => core.dispose());

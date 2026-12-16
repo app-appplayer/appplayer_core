@@ -69,7 +69,7 @@ void main() {
       connector: (_) async => devices[dials++].client,
     );
     await core.initialize(
-        storage: storage, bundleInstallRoot: '/tmp/core-served-per-device');
+        storage: storage, bundleInstallRoot: '/tmp/core-served-per-device', appPlayerVersion: '0.1.0');
   });
 
   tearDown(() async {

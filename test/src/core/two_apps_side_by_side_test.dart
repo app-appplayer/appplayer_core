@@ -50,6 +50,7 @@ void main() {
       await core.initialize(
         storage: InMemoryServerStorage(),
         bundleInstallRoot: tmp.path,
+        appPlayerVersion: '0.1.0',
       );
       await core.installBundleFromDirectory(_fixture(_a));
       await core.installBundleFromDirectory(_fixture(_b));

@@ -50,7 +50,7 @@ void main() {
         connector: (_) async => server.client,
       );
       await core.initialize(
-          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles');
+          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles', appPlayerVersion: '0.1.0');
     });
 
     tearDown(() async {
@@ -314,6 +314,7 @@ void main() {
       await restricted.initialize(
         storage: storage,
         bundleInstallRoot: '/tmp/core-it-bundles',
+        appPlayerVersion: '0.1.0',
         tenantSource: fake,
       );
       addTearDown(restricted.dispose);
@@ -388,7 +389,7 @@ void openConnectTimeoutTests() {
         },
       );
       await core.initialize(
-          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles');
+          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles', appPlayerVersion: '0.1.0');
 
       await expectLater(
         core.openAppFromServer('slow',
@@ -420,7 +421,7 @@ void openConnectTimeoutTests() {
         },
       );
       await core.initialize(
-          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles');
+          storage: storage, bundleInstallRoot: '/tmp/core-it-bundles', appPlayerVersion: '0.1.0');
 
       final session = await core.openAppFromServer('slow',
           connectWithin: const Duration(seconds: 5));

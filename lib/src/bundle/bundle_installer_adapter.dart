@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
-import 'package:flutter_mcp_ui_core/flutter_mcp_ui_core.dart'
-    show MCPUIDSLVersion;
 import 'package:mcp_bundle/mcp_bundle.dart' as mcpb;
 
 import '../exceptions.dart';
@@ -29,11 +27,12 @@ class BundleInstallerAdapter {
   /// Install into a directory on the local filesystem.
   BundleInstallerAdapter({
     required String installRoot,
+    required String appPlayerVersion,
     Logger? logger,
   })  : installRoot = installRoot,
         store = mcpb.FileBundleInstallStore(installRoot),
+        _runtime = _runtimeOf(appPlayerVersion),
         _logger = logger ?? NoopLogger();
-
 
   /// Install into host-provided storage.
   ///
@@ -41,8 +40,10 @@ class BundleInstallerAdapter {
   /// the account's storage here and installing works unchanged.
   BundleInstallerAdapter.onStore({
     required this.store,
+    required String appPlayerVersion,
     Logger? logger,
   })  : installRoot = null,
+        _runtime = _runtimeOf(appPlayerVersion),
         _logger = logger ?? NoopLogger();
 
   /// Install directory, when this adapter was built from one.
@@ -53,10 +54,27 @@ class BundleInstallerAdapter {
 
   final Logger _logger;
 
-  static final mcpb.RuntimeDescriptor _runtime = mcpb.RuntimeDescriptor(
-    version: MCPUIDSLVersion.current,
-    features: const <String>{},
-  );
+  /// What a bundle's `compatibility` is checked against (bundle spec 10
+  /// §10.5, §10.5.1): the AppPlayer version of the host, as `name+build`.
+  /// Only the version name is compared; the `+build` part is ignored.
+  final mcpb.RuntimeDescriptor _runtime;
+
+  static mcpb.RuntimeDescriptor _runtimeOf(String appPlayerVersion) {
+    if (!_appPlayerVersionPattern.hasMatch(appPlayerVersion)) {
+      throw ArgumentError.value(
+        appPlayerVersion,
+        'appPlayerVersion',
+        'must be the AppPlayer version as x.y.z or x.y.z+build',
+      );
+    }
+    return mcpb.RuntimeDescriptor(
+      version: appPlayerVersion,
+      features: const <String>{},
+    );
+  }
+
+  static final RegExp _appPlayerVersionPattern =
+      RegExp(r'^\d+\.\d+\.\d+(\+\d+)?$');
 
   static const mcpb.TrustStore _trustStore = mcpb.EmptyTrustStore();
 

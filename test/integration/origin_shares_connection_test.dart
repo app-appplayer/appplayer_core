@@ -54,7 +54,7 @@ void main() {
       },
     );
     await core.initialize(
-        storage: storage, bundleInstallRoot: '/tmp/core-origin-share');
+        storage: storage, bundleInstallRoot: '/tmp/core-origin-share', appPlayerVersion: '0.1.0');
   });
 
   tearDown(() async {

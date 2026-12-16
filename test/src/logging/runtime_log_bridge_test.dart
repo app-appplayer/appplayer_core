@@ -37,6 +37,7 @@ void main() {
     await core.initialize(
       storage: storage,
       bundleInstallRoot: '/tmp/core-log-bridge',
+      appPlayerVersion: '0.1.0',
       onRuntimeLog: received.add,
     );
 
@@ -52,6 +53,7 @@ void main() {
     await core.initialize(
       storage: storage,
       bundleInstallRoot: '/tmp/core-log-bridge-2',
+      appPlayerVersion: '0.1.0',
     );
     expect(MCPLogger.onRecord, isNull);
     expect(() => MCPLogger('probe').warning('w'), returnsNormally);
@@ -64,6 +66,7 @@ void main() {
     await core.initialize(
       storage: storage,
       bundleInstallRoot: '/tmp/core-log-bridge-3',
+      appPlayerVersion: '0.1.0',
       onRuntimeLog: (_) {},
     );
     expect(MCPLogger.onRecord, isNotNull);
@@ -78,6 +81,7 @@ void main() {
     await second.initialize(
       storage: InMemoryServerStorage(),
       bundleInstallRoot: '/tmp/core-log-bridge-4',
+      appPlayerVersion: '0.1.0',
     );
     await second.dispose();
     MCPLogger('probe').warning('still heard');

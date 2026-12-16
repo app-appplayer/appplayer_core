@@ -63,7 +63,7 @@ void main() {
       core = AppPlayerCoreService.forTesting(
         connector: (_) async => queue[idx++],
       );
-      await core.initialize(storage: storage, bundleInstallRoot: '/tmp/core-it-bundles');
+      await core.initialize(storage: storage, bundleInstallRoot: '/tmp/core-it-bundles', appPlayerVersion: '0.1.0');
     });
 
     tearDown(() async {

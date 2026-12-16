@@ -67,7 +67,7 @@ void main() {
       },
     );
     await core.initialize(
-        storage: storage, bundleInstallRoot: '/tmp/core-open-during-metadata');
+        storage: storage, bundleInstallRoot: '/tmp/core-open-during-metadata', appPlayerVersion: '0.1.0');
   });
 
   tearDown(() async {

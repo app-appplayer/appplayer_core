@@ -34,6 +34,7 @@ void main() {
         // A browser has no filesystem. The value is a path the bundle
         // installer would use, and boot must not touch it.
         bundleInstallRoot: '/bundles',
+        appPlayerVersion: '0.1.0',
       );
 
       // Reaching here is the assertion — `initialize` did not throw. The
@@ -51,6 +52,7 @@ void main() {
         await core.initialize(
           storage: InMemoryServerStorage(),
           bundleInstallRoot: '/bundles',
+          appPlayerVersion: '0.1.0',
         );
         expect(core.isKernelBooted, isTrue);
         await core.dispose();
