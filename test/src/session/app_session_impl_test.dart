@@ -88,6 +88,78 @@ void main() {
     });
   });
 
+  group('AppSessionImpl — host language', () {
+    testWidgets(
+        'the AppPlayer language is the top of the chain, and the device '
+        'languages only when the person chose none', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('ko', 'KR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final runtime = MCPUIRuntime();
+      // The runtime picks the first locale from the device languages (ko).
+      await runtime.engine.i18nManager.loadDefinition(
+        {
+          'defaultLocale': 'en',
+          'locales': ['en', 'ko', 'ja', 'zh'],
+          'text': {
+            'en': {'hi': 'Hello'},
+            'ko': {'hi': '안녕하세요'},
+            'ja': {'hi': 'こんにちは'},
+            'zh': {'hi': '你好'},
+          },
+        },
+        preferredLocales: const ['ko-KR'],
+      );
+      expect(runtime.engine.locale, 'ko');
+
+      String? chosen = 'en';
+      final conn = ConnectionManager()..requestLanguage = () => chosen;
+      final s = AppSessionImpl(
+        handle: const AppHandle.bundle('com.example.lang'),
+        runtime: runtime,
+        conn: conn,
+        runtimeManager: RuntimeManager(),
+        toolDispatcher: ToolDispatcher(),
+        resourceSubscriber: ResourceSubscriber(),
+        logger: NoopLogger(),
+      );
+
+      late BuildContext ctx;
+      await tester.pumpWidget(Builder(builder: (c) {
+        ctx = c;
+        return const SizedBox();
+      }));
+      void enter() {
+        try {
+          s.buildWidget(context: ctx);
+        } on StateError {
+          // expected — runtime not initialized in this harness
+        }
+      }
+
+      enter();
+      expect(runtime.engine.locale, 'en',
+          reason: 'the AppPlayer language comes before the device language');
+
+      chosen = 'ja-JP';
+      enter();
+      expect(runtime.engine.locale, 'ja',
+          reason: 'a changed AppPlayer language applies on the next build');
+
+      chosen = 'fr';
+      enter();
+      expect(runtime.engine.locale, 'fr',
+          reason: 'the chosen language stays the top of the chain even when '
+              'this document lacks it: an embedded one may carry it, and '
+              'this one falls to its own default, never to the device');
+      expect(runtime.engine.i18nManager.translate('hi'), 'Hello');
+
+      chosen = null;
+      enter();
+      expect(runtime.engine.locale, 'ko',
+          reason: '"system" means the device languages');
+    });
+  });
+
   group('AppSessionImpl — two live sessions', () {
     testWidgets(
         'the second session does not re-apply a theme identical to the first',

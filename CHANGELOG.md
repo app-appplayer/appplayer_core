@@ -1,3 +1,16 @@
+## [0.7.9] - 2026-12-16
+
+Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.
+
+### Fixed
+- An app opens in the language the person chose in the AppPlayer settings.
+  The runtime picked a document's first locale from the device languages
+  only, so a language set in the host's own settings changed the host's
+  screens but not the apps inside it. The session now puts the host
+  language (`requestLanguage`) at the top of the language chain each time
+  it builds, and again whenever it changes; "system" means the device
+  languages. Each layer still uses its own language first (FR-SESSION-007).
+
 ## [0.7.8] - 2026-12-16
 
 Requires `flutter_mcp_ui_runtime` 0.9.8 and `flutter_mcp_ui_core` 0.7.6.

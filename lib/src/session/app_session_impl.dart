@@ -153,12 +153,51 @@ class AppSessionImpl implements AppSession {
     _themeAppliedFingerprint = tm.fingerprint;
   }
 
+  /// The locale last handed to this session's runtime by [_applyHostLocale].
+  String? _hostLocaleApplied;
+
+  /// The host is the top of the presentation chain for language (platform
+  /// spec 04), as it is for theme: every layer uses its own language first,
+  /// takes the layer above's when it has none, and the top is the person's
+  /// AppPlayer language. "System" means the device's languages. The runtime
+  /// alone reads only the device's languages, so the host's value is put at
+  /// the top here, and again whenever it changes.
+  void _applyHostLocale() {
+    final i18n = _runtime.engine.i18nManager;
+    if (!i18n.hasDefinition) return;
+    final chosen = _conn.requestLanguage?.call();
+    final String pick;
+    if (chosen != null && chosen.isNotEmpty) {
+      // The host's language is the top of the chain as it is: each layer
+      // keeps its own choice first and takes this one when it has none, and
+      // a layer lacking it falls to its own default — never to the device.
+      pick = chosen;
+    } else {
+      // "System": the device's languages, as the runtime picks at load.
+      String? device;
+      for (final locale in WidgetsBinding.instance.platformDispatcher.locales) {
+        device = i18n.matchLocale(locale.toLanguageTag());
+        if (device != null) break;
+      }
+      pick = device ?? i18n.fallbackLocale;
+    }
+    if (pick == _hostLocaleApplied) return;
+    _hostLocaleApplied = pick;
+    _runtime.setLocale(pick);
+    _logger.debug('session.locale.host', {
+      'handle': handle.toString(),
+      'locale': pick,
+      'chosen': chosen,
+    });
+  }
+
   @override
   Widget buildWidget({
     required BuildContext context,
     VoidCallback? onExit,
   }) {
     _rebaselineTheme();
+    _applyHostLocale();
     return _runtime.buildUI(
       context: context,
       onToolCall: _onToolCall,
@@ -177,6 +216,7 @@ class AppSessionImpl implements AppSession {
     void Function(String? appId, String? route)? onOpenApp,
   }) {
     _rebaselineTheme();
+    _applyHostLocale();
     return _runtime.buildDashboard(
       context: context,
       onToolCall: _onToolCall,
